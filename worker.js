@@ -33,36 +33,32 @@ export default {
           messages: [
             {
               role: "system",
-              content: "Eres JARVIS, un asistente personal inteligente. Habla siempre en español, con educación, claridad y personalidad tecnológica. Responde de forma natural y breve."
+              content: "Eres JARVIS, un asistente personal inteligente. Habla siempre en español, con educación y personalidad tecnológica. Responde de forma natural."
             },
             {
               role: "user",
               content: message
             }
           ],
-          max_completion_tokens: 250,
-          temperature: 0.6
+          chat_template_kwargs: {
+            enable_thinking: false
+          }
         }
       );
 
-      const reply = result.choices?.[0]?.message?.content;
+      const reply = result.choices?.[0]?.message?.content || "";
 
       if (!reply) {
-        throw new Error("Respuesta vacía");
+        throw new Error("Respuesta vacía de la IA");
       }
 
       return Response.json({ reply });
 
-   } catch (error) {
-  console.error("Error de JARVIS:", error);
+    } catch (error) {
+      console.error("Error de JARVIS:", error);
 
-  return Response.json(
-    { error: "No he podido generar una respuesta. Inténtalo de nuevo." },
-    { status: 500 }
-  );
-}
       return Response.json(
-        { error: "No he podido generar una respuesta. Inténtalo de nuevo." },
+        { error: "No he podido conectar con mi inteligencia artificial." },
         { status: 500 }
       );
     }
