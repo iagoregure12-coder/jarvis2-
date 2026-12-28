@@ -88,7 +88,13 @@ button {
 
 <p id="status">SISTEMA PREPARADO</p>
 
-  <button onclick="listen()">🎙️ HABLAR CON JARVIS</button>
+  <button onclick="startListening()">
+  🎙️ ACTIVAR ESCUCHA CONTINUA
+</button>
+
+<button onclick="stopListening()">
+  ⏹️ DETENER ESCUCHA
+</button>
 
 <div id="answer">
   Buenos días. Soy JARVIS.
@@ -96,23 +102,31 @@ button {
 
 
 <script>
-function speak(text) {
-  const speech = new SpeechSynthesisUtterance(text);
-  speech.lang = "es-ES";
-  speech.rate = 0.9;
+let recognition = null;
+let listeningEnabled = false;
+let recognitionActive = false;
+let processing = false;
+let speaking = false;
 
-  const voices = speechSynthesis.getVoices();
-  const spanish = voices.find(v =>
-    v.lang.toLowerCase().startsWith("es")
-  );
+function startRecognition() {
+  if (
+    !listeningEnabled ||
+    recognitionActive ||
+    processing ||
+    speaking ||
+    !recognition
+  ) return;
 
-  if (spanish) speech.voice = spanish;
-
-  speechSynthesis.cancel();
-  speechSynthesis.speak(speech);
+  try {
+    recognition.start();
+    recognitionActive = true;
+  } catch (error) {
+    document.getElementById("status").innerText =
+      "NO SE PUDO ACTIVAR EL MICRO";
+  }
 }
 
-function listen() {
+function startListening() {
   const Recognition =
     window.SpeechRecognition ||
     window.webkitSpeechRecognition;
@@ -123,42 +137,70 @@ function listen() {
     return;
   }
 
-  const recognition = new Recognition();
+  if (listeningEnabled) return;
+
+  recognition = new Recognition();
   recognition.lang = "es-ES";
-  recognition.continuous = false;
+  recognition.continuous = true;
   recognition.interimResults = false;
 
-  document.getElementById("status").innerText =
-    "JARVIS TE ESTÁ ESCUCHANDO...";
+  listeningEnabled = true;
+
+  recognition.onstart = function() {
+    document.getElementById("status").innerText =
+      "ESCUCHANDO... DI JARVIS";
+  };
 
   recognition.onresult = async function(event) {
-    const words = event.results[0][0].transcript.trim();
+    const result =
+      event.results[event.results.length - 1];
 
-    document.getElementById("status").innerText =
-      "JARVIS ESTÁ PENSANDO...";
+    const words = result[0].transcript.trim();
+
+    const normalized = words.toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+
+    const position = normalized.indexOf("jarvis");
+
+    if (position === -1 || processing) return;
+
+    const question = words.substring(position + 6)
+      .replace(/^[\s,.:;!?¡¿-]+/, "")
+      .trim();
+
+    processing = true;
+    recognition.stop();
 
     try {
-      const response = await fetch("/api/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          message: words
-        })
-      });
+      let respuesta;
 
-      const data = await response.json();
+      if (!question) {
+        respuesta = "Te escucho. ¿Qué necesitas?";
+      } else {
+        document.getElementById("status").innerText =
+          "JARVIS ESTÁ PENSANDO...";
 
-      if (!response.ok) {
-        throw new Error("Error de conexión: " + response.status);
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message: question
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Error de conexión");
+        }
+
+        respuesta = data.reply;
       }
 
-      const respuesta = (data.reply || "").trim();
-
-      if (!respuesta) {
-        throw new Error("La IA no ha enviado una respuesta");
-      }
+      if (!listeningEnabled) return;
 
       document.getElementById("answer").innerText =
         respuesta;
@@ -166,7 +208,7 @@ function listen() {
       document.getElementById("status").innerText =
         "JARVIS RESPONDIENDO";
 
-      speak(respuesta);
+      await speak(respuesta);
 
     } catch (error) {
       document.getElementById("answer").innerText =
@@ -174,15 +216,86 @@ function listen() {
 
       document.getElementById("status").innerText =
         "ERROR DE CONEXIÓN";
+
+    } finally {
+      processing = false;
+
+      if (listeningEnabled) {
+        setTimeout(startRecognition, 500);
+      }
     }
   };
 
-  recognition.onerror = function() {
-    document.getElementById("status").innerText =
-      "ERROR DE MICRO";
+  recognition.onerror = function(event) {
+    if (
+      event.error === "not-allowed" ||
+      event.error === "service-not-allowed" ||
+      event.error === "audio-capture"
+    ) {
+      listeningEnabled = false;
+
+      document.getElementById("status").innerText =
+        "REVISA EL PERMISO DEL MICRO";
+    }
   };
 
-  recognition.start();
+  recognition.onend = function() {
+    recognitionActive = false;
+
+    if (listeningEnabled && !processing && !speaking) {
+      setTimeout(startRecognition, 500);
+    }
+  };
+
+  startRecognition();
+}
+
+function speak(text) {
+  return new Promise(resolve => {
+    const speech = new SpeechSynthesisUtterance(text);
+
+    speech.lang = "es-ES";
+    speech.rate = 0.9;
+
+    const voices = speechSynthesis.getVoices();
+
+    const spanish = voices.find(v =>
+      v.lang.toLowerCase().startsWith("es")
+    );
+
+    if (spanish) speech.voice = spanish;
+
+    speaking = true;
+
+    speech.onend = function() {
+      speaking = false;
+      resolve();
+    };
+
+    speech.onerror = function() {
+      speaking = false;
+      resolve();
+    };
+
+    speechSynthesis.cancel();
+    speechSynthesis.speak(speech);
+  });
+}
+
+function stopListening() {
+  listeningEnabled = false;
+
+  if (recognition) {
+    recognition.stop();
+  }
+
+  recognitionActive = false;
+
+  speechSynthesis.cancel();
+  speaking = false;
+
+  document.getElementById("status").innerText =
+    "ESCUCHA DETENIDA";
 }
 </script>
 
