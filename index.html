@@ -128,8 +128,39 @@ function listen() {
 
   document.getElementById("status").innerText =
     "JARVIS TE ESTÁ ESCUCHANDO...";
+function obtenerRespuesta(words) {
+  const texto = words.toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
 
+  if (texto.includes("hola")) {
+    return "Hola. ¿En qué puedo ayudarte?";
+  }
+
+  if (texto.includes("como estas")) {
+    return "Estoy funcionando correctamente.";
+  }
+
+  if (texto.includes("quien eres")) {
+    return "Soy JARVIS, tu asistente personal.";
+  }
+
+  if (texto.includes("que puedes hacer")) {
+    return "Puedo escucharte y responder a algunas preguntas.";
+  }
+
+  return "Todavía estoy aprendiendo. Mi inteligencia artificial no está conectada.";
+}
   recognition.onresult = function(event) {
+  const words = event.results[0][0].transcript.trim();
+  const respuesta = obtenerRespuesta(words);
+
+  document.getElementById("answer").innerText = respuesta;
+  document.getElementById("status").innerText = "RESPUESTA LISTA";
+
+  speak(respuesta);
+};
+  = function(event) {
     const words = event.results[0][0].transcript;
 
     document.getElementById("answer").innerText =
