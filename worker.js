@@ -53,7 +53,14 @@ export default {
 
       return Response.json({ reply });
 
-    } catch (error) {
+   } catch (error) {
+  console.error("Error de JARVIS:", error);
+
+  return Response.json(
+    { error: "No he podido generar una respuesta. Inténtalo de nuevo." },
+    { status: 500 }
+  );
+}
       return Response.json(
         { error: "No he podido generar una respuesta. Inténtalo de nuevo." },
         { status: 500 }
