@@ -1,0 +1,177 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JARVIS AI</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #020914;
+  color: #00cfff;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  min-height: 100vh;
+  padding: 25px 15px;
+}
+
+h1 {
+  letter-spacing: 8px;
+  margin-top: 30px;
+  text-shadow: 0 0 15px #00cfff;
+}
+
+.circle {
+  width: 220px;
+  height: 220px;
+  border: 4px solid #00cfff;
+  border-radius: 50%;
+  margin: 65px auto 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 25px #008cff,
+              inset 0 0 25px #008cff;
+  animation: pulse 2s infinite;
+}
+
+.core {
+  width: 115px;
+  height: 115px;
+  border: 3px solid #00cfff;
+  border-radius: 50%;
+  box-shadow: 0 0 25px #00cfff;
+}
+
+@keyframes pulse {
+  50% { transform: scale(1.05); }
+}
+
+#status {
+  color: #9deaff;
+  margin: 25px;
+}
+
+button {
+  background: #007ca8;
+  color: white;
+  border: 1px solid #00cfff;
+  padding: 15px 25px;
+  border-radius: 30px;
+  font-size: 16px;
+  margin: 8px;
+}
+
+#answer {
+  margin: 25px auto;
+  max-width: 500px;
+  color: white;
+  line-height: 1.6;
+}
+</style>
+</head>
+
+<body>
+
+<h1>J.A.R.V.I.S.</h1>
+<p>ASISTENTE PERSONAL</p>
+
+<div class="circle">
+  <div class="core"></div>
+</div>
+
+<p id="status">SISTEMA PREPARADO</p>
+
+  <button onclick="listen()">🎙️ HABLAR CON JARVIS</button>
+
+<div id="answer">
+  Buenos días. Soy JARVIS.
+</div>
+
+
+<script>
+function speak(text) {
+  const speech = new SpeechSynthesisUtterance(text);
+  speech.lang = "es-ES";
+  speech.rate = 0.9;
+
+  const voices = speechSynthesis.getVoices();
+  const spanish = voices.find(v => v.lang.startsWith("es"));
+
+  if (spanish) speech.voice = spanish;
+
+  speechSynthesis.cancel();
+  speechSynthesis.speak(speech);
+}
+
+function listen() {
+  const Recognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!Recognition) {
+    document.getElementById("status").innerText =
+      "RECONOCIMIENTO NO COMPATIBLE";
+    return;
+  }
+
+  const recognition = new Recognition();
+  recognition.lang = "es-ES";
+  recognition.continuous = false;
+  recognition.interimResults = false;
+
+  document.getElementById("status").innerText =
+    "JARVIS TE ESTÁ ESCUCHANDO...";
+
+  recognition.onresult = function(event) {
+    const words = event.results[0][0].transcript;
+
+    document.getElementById("answer").innerText =
+      "Has dicho: " + words;
+
+    document.getElementById("status").innerText =
+      "MENSAJE RECIBIDO";
+
+    speak("Has dicho: " + words);
+  };
+
+  recognition.onerror = function() {
+    document.getElementById("status").innerText =
+      "ERROR DE MICRO";
+  };
+
+  recognition.start();
+}
+</script>
+
+function speak() {
+  const speech = new SpeechSynthesisUtterance(
+    "Hola. Soy Jarvis, tu asistente personal."
+  );
+
+  speech.lang = "es-ES";
+  speech.rate = 0.9;
+
+  const voices = speechSynthesis.getVoices();
+  const spanish = voices.find(v =>
+    v.lang.toLowerCase().startsWith("es")
+  );
+
+  if (spanish) speech.voice = spanish;
+
+  speechSynthesis.cancel();
+  speechSynthesis.speak(speech);
+
+  document.getElementById("status").innerText =
+    "JARVIS HABLANDO";
+}
+</>
+
+</body>
+</html>
