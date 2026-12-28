@@ -101,28 +101,15 @@ function speak(text) {
   speech.lang = "es-ES";
   speech.rate = 0.9;
 
+  const voices = speechSynthesis.getVoices();
+  const spanish = voices.find(v =>
+    v.lang.toLowerCase().startsWith("es")
+  );
+
+  if (spanish) speech.voice = spanish;
+
   speechSynthesis.cancel();
   speechSynthesis.speak(speech);
-}
-
-function obtenerRespuesta(words) {
-  const texto = words.toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-
-  if (texto.includes("hola"))
-    return "Hola. ¿En qué puedo ayudarte?";
-
-  if (texto.includes("como estas"))
-    return "Estoy funcionando correctamente.";
-
-  if (texto.includes("quien eres"))
-    return "Soy JARVIS, tu asistente personal.";
-
-  if (texto.includes("que puedes hacer"))
-    return "Puedo escucharte y responder algunas preguntas.";
-
-  return "Todavía estoy aprendiendo.";
 }
 
 function listen() {
@@ -138,21 +125,56 @@ function listen() {
 
   const recognition = new Recognition();
   recognition.lang = "es-ES";
+  recognition.continuous = false;
+  recognition.interimResults = false;
 
   document.getElementById("status").innerText =
     "JARVIS TE ESTÁ ESCUCHANDO...";
 
-  recognition.onresult = function(event) {
-    const words = event.results[0][0].transcript;
-    const respuesta = obtenerRespuesta(words);
-
-    document.getElementById("answer").innerText =
-      respuesta;
+  recognition.onresult = async function(event) {
+    const words = event.results[0][0].transcript.trim();
 
     document.getElementById("status").innerText =
-      "RESPUESTA LISTA";
+      "JARVIS ESTÁ PENSANDO...";
 
-    speak(respuesta);
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          message: words
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error("Error de conexión: " + response.status);
+      }
+
+      const respuesta = (data.reply || "").trim();
+
+      if (!respuesta) {
+        throw new Error("La IA no ha enviado una respuesta");
+      }
+
+      document.getElementById("answer").innerText =
+        respuesta;
+
+      document.getElementById("status").innerText =
+        "JARVIS RESPONDIENDO";
+
+      speak(respuesta);
+
+    } catch (error) {
+      document.getElementById("answer").innerText =
+        "No he podido conectar con mi inteligencia artificial.";
+
+      document.getElementById("status").innerText =
+        "ERROR DE CONEXIÓN";
+    }
   };
 
   recognition.onerror = function() {
