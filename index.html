@@ -96,9 +96,21 @@ button {
   ⏹️ DETENER ESCUCHA
 </button>
 
-<div id="answer">
-  Buenos días. Soy JARVIS.
-</div>
+<details>
+  <summary>CONTACTOS DE JARVIS</summary>
+
+  <input id="contactName" placeholder="Nombre del contacto">
+
+  <input id="contactPhone" type="tel" placeholder="Número de teléfono">
+
+  <button onclick="saveContact()" type="button">
+    GUARDAR CONTACTO
+  </button>
+
+  <p id="contactStatus"></p>
+</details>
+
+<div id="callAction"></div>
 
 
 <script>
