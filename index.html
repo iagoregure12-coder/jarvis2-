@@ -135,6 +135,7 @@ function startRecognition() {
 }
 
 function listen() {
+  document.getElementById("status").innerText = "BOTÓN PULSADO";
   const Recognition =
     window.SpeechRecognition ||
     window.webkitSpeechRecognition;
