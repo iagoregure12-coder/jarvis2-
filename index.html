@@ -309,6 +309,78 @@ function stopListening() {
   document.getElementById("status").innerText =
     "ESCUCHA DETENIDA";
 }
+  function getContacts() {
+  try {
+    return JSON.parse(
+      localStorage.getItem("jarvisContacts") || "[]"
+    );
+  } catch {
+    return [];
+  }
+}
+
+function saveContact() {
+  const name = document.getElementById("contactName").value.trim();
+  const phone = document.getElementById("contactPhone").value
+    .replace(/[^\d+]/g, "");
+
+  if (!name || !/^\+?\d{6,15}$/.test(phone)) {
+    document.getElementById("contactStatus").innerText =
+      "Comprueba el nombre y el teléfono.";
+    return;
+  }
+
+  const contacts = getContacts();
+  const existing = contacts.findIndex(
+    c => c.name.toLowerCase() === name.toLowerCase()
+  );
+
+  const contact = { name, phone };
+
+  if (existing >= 0) {
+    contacts[existing] = contact;
+  } else {
+    contacts.push(contact);
+  }
+
+  localStorage.setItem("jarvisContacts", JSON.stringify(contacts));
+
+  document.getElementById("contactStatus").innerText =
+    "Contacto guardado correctamente.";
+
+  document.getElementById("contactName").value = "";
+  document.getElementById("contactPhone").value = "";
+
+  renderContacts();
+}
+
+function renderContacts() {
+  const container = document.getElementById("callAction");
+  container.replaceChildren();
+
+  getContacts().forEach(contact => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "LLAMAR A " + contact.name;
+
+    button.onclick = () => callContact(contact);
+
+    container.appendChild(button);
+  });
+}
+
+function callContact(contact) {
+  const confirmed = window.confirm(
+    "¿Quieres abrir el teléfono para llamar a " +
+    contact.name + "?"
+  );
+
+  if (confirmed) {
+    window.location.href = "tel:" + contact.phone;
+  }
+}
+
+renderContacts();
 </script>
 
 </body>
