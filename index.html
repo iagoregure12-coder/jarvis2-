@@ -157,18 +157,9 @@ function listen() {
 
   recognition.onstart = function() {
     document.getElementById("status").innerText =
-      "ESCUCHANDO... DI JARVIS";
-  };
+         if (processing) return;
 
-  recognition.onresult = async function(event) {
-    const result =
-      event.results[event.results.length - 1];
-
-    const words = result[0].transcript.trim();
-
-    if (processing) return;
-
-const question = words.trim();
+    const question = words.trim();
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "");
 
