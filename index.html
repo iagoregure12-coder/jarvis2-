@@ -165,7 +165,9 @@ function listen() {
 
     const words = result[0].transcript.trim();
 
-    const normalized = words.toLowerCase()
+    if (processing) return;
+
+const question = words.trim();
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "");
 
